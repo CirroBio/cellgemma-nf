@@ -82,7 +82,7 @@
       },
       "max_new_tokens": {
         "title": "Maximum Generated Tokens",
-        "description": "How deep the ranked gene list goes, at about 2 tokens per gene. In testing the model has always filled whatever budget it was given rather than finishing on its own, so this decides the depth of the ranking rather than whether it is complete. 1024 cut every generation short, so a readout gene that ranked below about 512 was reported as unmoved rather than unreached. 8192 is the value Google's model card gives as matching their own evaluation setup, and covers about 4,000 of the decoder's 12,217 genes; shorter settings run faster and suit a first look where only the strongest movers matter.",
+        "description": "How deep the ranked gene list goes, at about 2 tokens per gene. The model usually fills whatever budget it is given, so this mostly decides the depth of the ranking rather than whether it is complete - but not always: a weak perturbation can finish in a few genes. Check frac_truncated in screen_ranking to tell a short list that finished from one that was cut off. 1024 cut every generation short, so a readout gene that ranked below about 512 was reported as unmoved rather than unreached. 8192 is the value Google's model card gives as matching their own evaluation setup, and covers about 4,000 of the decoder's 12,217 genes; shorter settings run faster and suit a first look where only the strongest movers matter.",
         "type": "integer",
         "default": 8192,
         "enum": [

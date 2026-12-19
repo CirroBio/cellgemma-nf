@@ -18,9 +18,13 @@ targeted predictions up to screens of thousands of perturbations.
 
 ## Status
 
-Pre-release. Build Control Profiles, Predict Perturbation Responses and Train
-Expression Decoder have each completed end to end on GPU; Evaluate Against
-Observed Data has not yet been run. The unit tests below pass on CPU.
+Pre-release. All four processes have completed end to end on GPU, and the
+unit tests below pass on CPU.
+
+The one evaluation run against real observed data scored two Norman 2019
+arms. KLF1 reached Pearson 0.40 against the observed residual, where the
+mean-shift baseline reached 0.01; BAK1 reached nothing, on a list the model
+ended after 14 genes. Two arms is not an accuracy claim, in either direction.
 
 No cost or throughput figure anywhere in this repository is measured. They are
 extrapolations from a single published data point, and they are marked as such
@@ -79,7 +83,7 @@ custom decoder training. They share most of their code — evaluate's
 observed-pseudobulk and perturbation-mapping work is most of what
 train-decoder needs — so they are built and tested together. Phase 2 here is
 a release designation, not a statement about what exists: both have working
-implementations and unit tests; evaluate has not yet completed a run.
+implementations, unit tests, and a completed run each.
 
 GPU access on Cirro is opt-in per project, and GPU tasks must route to the
 GPU queue (`PW_GPU_JOB_QUEUE`), which the `gpu` label in

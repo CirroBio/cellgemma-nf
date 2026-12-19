@@ -33,9 +33,11 @@ rather than a formatting detail, controlled by *Maximum Generated Tokens*. A gen
 never reached is reported the same way as a gene it considered and left unchanged, so a
 short list makes "no effect" and "not reached" indistinguishable.
 
-In testing the model has always filled whatever budget it was given rather than finishing on
-its own, so this setting decides how deep the ranking goes rather than whether it is
-complete. The default reaches roughly the top 4,000 of about 12,000 genes, which is far
+The model usually fills whatever budget it is given, so this setting mostly decides how deep
+the ranking goes rather than whether it is complete. A weak perturbation can finish in a few
+genes instead, so a short list does not by itself mean the budget was too small; the
+`frac_truncated` column in `screen_ranking` says which happened. The default reaches roughly
+the top 4,000 of about 12,000 genes, which is far
 past the point where a gene has an effect worth acting on. Raise it if you need to read
 further down; the run gets slower, because fewer predictions fit on the GPU at once.
 
