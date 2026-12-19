@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CellGemma Explorer</title>
+<link rel="stylesheet" href="explorer/app.css">
+<script>window.CG_LOAD_FAILED = [];</script>
+<script src="explorer/data/summary.js" onerror="CG_LOAD_FAILED.push('explorer/data/summary.js')"></script>
+<script src="explorer/data/table.js" onerror="CG_LOAD_FAILED.push('explorer/data/table.js')"></script>
+<script src="explorer/data/heatmap.js" onerror="CG_LOAD_FAILED.push('explorer/data/heatmap.js')"></script>
+<script src="explorer/data/controls.js" onerror="CG_LOAD_FAILED.push('explorer/data/controls.js')"></script>
+</head>
+<body>
+<a class="skip-link" href="#view">Skip to main content</a>
+
+<header class="topbar">
+  <div class="topbar-row">
+    <p class="brand">CellGemma Explorer</p>
+    <p class="brand-run" id="brand-run"></p>
+  </div>
+  <nav id="nav" aria-label="Explorer pages"></nav>
+</header>
+
+<p class="caveat" role="note">
+  <span class="caveat-tag">Research use only.</span>
+  CellGemma outputs are computational hypotheses requiring laboratory validation; not for
+  clinical diagnosis, patient care or medical decisions.
+</p>
+
+<p class="caveat" role="note">
+  This pipeline runs CellGemma, a model developed and released by Google DeepMind under the
+  Apache License 2.0. &ldquo;CellGemma&rdquo; and &ldquo;Gemma&rdquo; are marks of Google LLC,
+  used here only to identify the model this pipeline runs. This pipeline is not a Google
+  product. Cirro is not affiliated with, endorsed by, or sponsored by Google.
+</p>
+
+<main id="view" class="view">
+  <noscript><p class="panel error">This page needs JavaScript to display the run.</p></noscript>
+</main>
+
+<p class="vh" id="route-announce" role="status" aria-live="polite"></p>
+
+<script src="explorer/app.js"></script>
+</body>
+</html>

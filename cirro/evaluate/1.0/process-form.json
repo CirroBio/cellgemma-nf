@@ -1,0 +1,269 @@
+{
+  "form": {
+    "type": "object",
+    "title": "Evaluate Against Observed Data (CellGemma)",
+    "description": "GPU instances are not enabled by default. Ask your project admin to raise the GPU vCPU limit, or the run will wait indefinitely. Research use only. CellGemma outputs are computational hypotheses requiring laboratory validation; not for clinical diagnosis, patient care or medical decisions. This pipeline runs CellGemma, a model developed and released by Google DeepMind under the Apache License 2.0. \"CellGemma\" and \"Gemma\" are marks of Google LLC, used here only to identify the model this pipeline runs. This pipeline is not a Google product. Cirro is not affiliated with, endorsed by, or sponsored by Google.",
+    "properties": {
+      "input": {
+        "title": "Observed Perturbation Screen",
+        "description": "An AnnData .h5ad or 10x .h5 holding raw integer counts for human cells, with both the control arm and the perturbed arms in one file. Normalized matrices and mouse data are rejected.",
+        "type": "string",
+        "format": "file-path",
+        "pattern": "(_filtered_matrix|_cellbender_filter_matrix)\\.h5ad$|\\.h5ad$|filtered_feature_bc_matrix\\.h5$",
+        "errorMessage": "Must be an AnnData (.h5ad) or 10x filtered feature-barcode matrix (.h5) file",
+        "process": [
+          "process-nf-core-scrnaseq-4-2-0",
+          "single-cell-h5",
+          "process-hutch-cellranger-*",
+          "process-cirro-azimuth-1"
+        ]
+      },
+      "perturbation_column": {
+        "title": "Perturbation Column",
+        "description": "The obs column naming the perturbation applied to each cell, for example guide_identity or treatment.",
+        "type": "string"
+      },
+      "control_value": {
+        "title": "Control Value",
+        "description": "The value in the perturbation column that marks unperturbed cells, for example non-targeting or DMSO.",
+        "type": "string"
+      },
+      "perturbation_map": {
+        "type": "string",
+        "schema": "perturbation_map"
+      },
+      "decoder": {
+        "title": "Expression Decoder",
+        "description": "The dataset context predictions are decoded into. Pick the one matching your assay and perturbation type; gene lists and library depths differ between decoders and are not interchangeable.",
+        "type": "string",
+        "default": "tahoe",
+        "enum": [
+          "tahoe",
+          "emeraldbay",
+          "sciplex",
+          "k562",
+          "hepg2",
+          "jurkat",
+          "rpe1",
+          "norman",
+          "vcc",
+          "dong"
+        ],
+        "enumNames": [
+          "tahoe - drug, single-cell screen across ~50 cancer lines (Tahoe-100M)",
+          "emeraldbay - drug, cancer pharmacology including combinations (EmeraldBay)",
+          "sciplex - drug, A549 / K562 / MCF7 dose screen (SciPlex 3)",
+          "k562 - knockdown, K562 CRISPRi Perturb-seq",
+          "hepg2 - knockdown, HepG2 CRISPRi Perturb-seq",
+          "jurkat - knockdown, Jurkat CRISPRi Perturb-seq",
+          "rpe1 - knockdown, RPE1 CRISPRi Perturb-seq",
+          "norman - activation, K562 single and paired CRISPRa (Norman)",
+          "vcc - knockdown, embryonic stem cells (Virtual Cell Challenge; weakest accuracy)",
+          "dong - cytokine, PBMC single and combined cytokines (Dong)"
+        ]
+      },
+      "custom_decoder": {
+        "title": "Custom Decoder Folder",
+        "description": "Overrides Expression Decoder. A folder holding config.json, model.safetensors and mean_delta_global.json. A decoder from Train Expression Decoder (CellGemma) records its own Library Depth and Pseudobulk Cells, so leave those blank; a decoder from anywhere else needs both.",
+        "type": "string",
+        "format": "directory-path",
+        "process": [
+          "process-cirro-cellgemma-train-decoder-1-0"
+        ]
+      },
+      "pseudobulk_k": {
+        "title": "Pseudobulk Cells (k)",
+        "description": "Cells per pseudobulk for both the control and the perturbed arms. Leave blank to use the decoder's own k: 20 for tahoe and emeraldbay, 10 for sciplex, 3 for the CRISPR and cytokine decoders.",
+        "type": "integer",
+        "minimum": 3,
+        "maximum": 20
+      },
+      "symbol_column": {
+        "title": "Gene Symbol Column",
+        "description": "A column in var holding HGNC symbols. Leave blank to auto-detect gene_symbols, gene_symbol, feature_name or gene_name, falling back to var_names.",
+        "type": "string"
+      },
+      "counts_layer": {
+        "title": "Counts Layer",
+        "description": "A layer holding raw integer counts. Leave blank to use X.",
+        "type": "string"
+      },
+      "min_cells": {
+        "title": "Minimum Cells per Arm",
+        "description": "A perturbed or control arm with fewer cells than this is skipped and listed in the evaluation summary.",
+        "type": "integer",
+        "default": 50,
+        "minimum": 1
+      },
+      "replicates": {
+        "title": "Replicates",
+        "description": "Generations per prediction. Output is sampled at temperature 0.7, so replicates measure the model's sampling variation - not biological variation.",
+        "type": "integer",
+        "default": 3,
+        "minimum": 1,
+        "maximum": 10
+      },
+      "max_new_tokens": {
+        "title": "Maximum Generated Tokens",
+        "description": "How deep the ranked gene list goes, at about 2 tokens per gene. In testing the model has always filled whatever budget it was given rather than finishing on its own, so this decides the depth of the ranking rather than whether it is complete. 1024 cut every generation short, so a readout gene that ranked below about 512 was reported as unmoved rather than unreached. 8192 is the value Google's model card gives as matching their own evaluation setup, and covers about 4,000 of the decoder's 12,217 genes; shorter settings run faster and suit a first look where only the strongest movers matter.",
+        "type": "integer",
+        "default": 8192,
+        "enum": [
+          1024,
+          2048,
+          4096,
+          8192
+        ],
+        "enumNames": [
+          "1024 - about the top 512 genes; truncated every list in testing",
+          "2048 - about the top 1,024 genes",
+          "4096 - about the top 2,048 genes",
+          "8192 - about the top 4,000 genes (default)"
+        ]
+      },
+      "shard_size": {
+        "title": "Predictions per GPU Task",
+        "description": "How many predictions each GPU task handles. Leave at 0 to size shards automatically for 30-90 minute tasks.",
+        "type": "integer",
+        "default": 0,
+        "minimum": 0
+      },
+      "seed": {
+        "title": "Random Seed",
+        "description": "Base seed. Each prediction derives its own seed from this and its perturbation id, so re-running or resuming reproduces the same generations.",
+        "type": "integer",
+        "default": 42
+      },
+      "resolve_smiles_online": {
+        "title": "Look Up Missing SMILES in PubChem",
+        "description": "When a drug row has a name but no SMILES, query PubChem for the structure. This sends compound names to NIH servers. Off by default; the run is otherwise fully offline.",
+        "type": "boolean",
+        "default": false
+      }
+    },
+    "required": [
+      "input",
+      "perturbation_column",
+      "control_value",
+      "perturbation_map"
+    ],
+    "dependencies": {
+      "custom_decoder": {
+        "properties": {
+          "library_depth": {
+            "title": "Library Depth (S)",
+            "description": "Counts each pseudobulk profile is normalized to before log1p. A custom decoder publishes no value, so it has to be given; the Train Expression Decoder run that produced the decoder reports the one it used.",
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "library_depth",
+          "pseudobulk_k"
+        ]
+      }
+    }
+  },
+  "ui": {
+    "ui:order": [
+      "input",
+      "perturbation_column",
+      "control_value",
+      "perturbation_map",
+      "decoder",
+      "custom_decoder",
+      "library_depth",
+      "pseudobulk_k",
+      "*"
+    ],
+    "perturbation_column": {
+      "ui:placeholder": "guide_identity"
+    },
+    "control_value": {
+      "ui:placeholder": "non-targeting"
+    },
+    "symbol_column": {
+      "ui:placeholder": "gene_symbols"
+    },
+    "counts_layer": {
+      "ui:placeholder": "counts"
+    }
+  },
+  "structuredInputs": {
+    "perturbation_map": {
+      "fileFormat": "CSV",
+      "defaultSourceFile": "perturbation_map.csv",
+      "schema": {
+        "title": "Observed Label Mapping",
+        "description": "One row per perturbed arm you want scored, mapping the value found in the perturbation column to the perturbation CellGemma should be asked to predict. Arms with no row here are ignored. Cirro caps this table at 10,000 rows. Fill in only the columns the perturbation type needs: drug uses Name, SMILES, Concentration and Unit; knockdown, activation and cytokine use Genes; clinical uses Name or Text.",
+        "type": "array",
+        "minItems": 1,
+        "items": {
+          "type": "object",
+          "properties": {
+            "label": {
+              "title": "Observed Label",
+              "type": "string",
+              "pattern": "^\\S(.*\\S)?$",
+              "errorMessage": "The exact value as it appears in the perturbation column, with no leading or trailing spaces"
+            },
+            "id": {
+              "title": "ID",
+              "type": "string",
+              "pattern": "^[A-Za-z0-9._-]{1,64}$",
+              "errorMessage": "Up to 64 letters, digits, dots, underscores or hyphens - it is used in file names and Explorer links"
+            },
+            "type": {
+              "title": "Type",
+              "type": "string",
+              "enum": [
+                "drug",
+                "knockdown",
+                "activation",
+                "cytokine",
+                "clinical"
+              ],
+              "enumNames": [
+                "Drug",
+                "Gene knockdown (CRISPRi)",
+                "Gene activation (CRISPRa)",
+                "Cytokine",
+                "Clinical treatment"
+              ]
+            },
+            "name": {
+              "title": "Name",
+              "type": "string"
+            },
+            "smiles": {
+              "title": "SMILES",
+              "type": "string"
+            },
+            "concentration": {
+              "title": "Concentration",
+              "type": "number",
+              "minimum": 0
+            },
+            "unit": {
+              "title": "Unit",
+              "type": "string"
+            },
+            "genes": {
+              "title": "Genes",
+              "type": "string"
+            },
+            "text": {
+              "title": "Text",
+              "type": "string"
+            }
+          },
+          "required": [
+            "label",
+            "id",
+            "type"
+          ]
+        }
+      }
+    }
+  }
+}

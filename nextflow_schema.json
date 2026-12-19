@@ -1,0 +1,295 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://raw.githubusercontent.com/CirroBio/cellgemma-nf/main/nextflow_schema.json",
+    "title": "CirroBio/cellgemma-nf pipeline parameters",
+    "description": "Predict transcriptional responses to perturbations with Google DeepMind's CellGemma",
+    "type": "object",
+    "$defs": {
+        "mode_and_output": {
+            "title": "Mode and output",
+            "type": "object",
+            "description": "Which of the four workflows to run, and where its dataset is written.",
+            "required": ["mode", "outdir"],
+            "properties": {
+                "mode": {
+                    "type": "string",
+                    "description": "Which workflow main.nf dispatches to. Cirro sets this as a literal in each process-input.json.",
+                    "enum": ["profiles", "predict", "evaluate", "train-decoder"]
+                },
+                "outdir": {
+                    "type": "string",
+                    "format": "directory-path",
+                    "description": "Output dataset directory.",
+                    "default": "results"
+                }
+            }
+        },
+        "reference_data": {
+            "title": "Reference data",
+            "type": "object",
+            "description": "Staged from the project's references bucket.",
+            "required": ["assets_dir"],
+            "properties": {
+                "assets_dir": {
+                    "type": "string",
+                    "format": "directory-path",
+                    "description": "Decoders, bundled controls, knowledge-graph sentences and the tokenizer (~150 MB). Staged into every task."
+                },
+                "model_dir": {
+                    "type": "string",
+                    "format": "directory-path",
+                    "description": "CellGemma weights (~15.6 GB). Staged into GENERATE only; required for predict and evaluate."
+                }
+            }
+        },
+        "input_data": {
+            "title": "Input data",
+            "type": "object",
+            "description": "Counts and perturbation tables.",
+            "properties": {
+                "input": {
+                    "type": "string",
+                    "format": "file-path",
+                    "pattern": "\\.(h5ad|h5)$",
+                    "description": "An .h5ad or 10x .h5 of raw integer counts. Required by profiles, evaluate and train-decoder."
+                },
+                "perturbations": {
+                    "type": "string",
+                    "format": "file-path",
+                    "description": "The structured-input perturbation table Cirro writes. Exactly one of this and perturbations_file."
+                },
+                "perturbations_file": {
+                    "type": "string",
+                    "format": "file-path",
+                    "pattern": "\\.(csv|tsv)$",
+                    "description": "A perturbation CSV or TSV picked from a dataset, for screens above 10,000 rows."
+                },
+                "perturbation_map": {
+                    "type": "string",
+                    "format": "file-path",
+                    "description": "Maps each obs label in the observed data to a perturbation spec. Required by evaluate."
+                },
+                "symbol_column": {
+                    "type": "string",
+                    "description": "A var column holding HGNC symbols. Blank auto-detects."
+                },
+                "counts_layer": {
+                    "type": "string",
+                    "description": "The layer holding raw counts. Blank reads X."
+                },
+                "min_cells": {
+                    "type": "integer",
+                    "description": "Minimum cells for a profile or an observed arm."
+                }
+            }
+        },
+        "decoder": {
+            "title": "Expression decoder",
+            "type": "object",
+            "description": "The dataset context predictions are decoded into.",
+            "properties": {
+                "decoder": {
+                    "type": "string",
+                    "default": "tahoe",
+                    "description": "Built-in decoder name.",
+                    "enum": ["tahoe", "emeraldbay", "sciplex", "k562", "hepg2", "jurkat", "rpe1", "norman", "vcc", "dong"]
+                },
+                "decoders": {
+                    "type": "array",
+                    "default": ["tahoe"],
+                    "items": { "type": "string" },
+                    "description": "Decoders to build control profiles for (profiles mode). One profile set per decoder."
+                },
+                "custom_decoder": {
+                    "type": "string",
+                    "format": "directory-path",
+                    "description": "Overrides decoder. A folder holding config.json, model.safetensors and mean_delta_global.json. Needs library_depth and pseudobulk_k."
+                },
+                "library_depth": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "description": "Counts each pseudobulk is normalized to. Required with a custom decoder."
+                },
+                "pseudobulk_k": {
+                    "type": "integer",
+                    "minimum": 3,
+                    "maximum": 20,
+                    "description": "Cells per pseudobulk. Required with a custom decoder."
+                }
+            }
+        },
+        "control_profiles": {
+            "title": "Control profiles",
+            "type": "object",
+            "description": "The unperturbed cells a prediction is made against.",
+            "properties": {
+                "control_source": {
+                    "type": "string",
+                    "default": "bundled",
+                    "enum": ["bundled", "profiles"],
+                    "description": "Bundled CellGemma control cells, or profiles from a profiles run."
+                },
+                "bundled_cells": {
+                    "type": "string",
+                    "default": "0",
+                    "description": "Comma-separated indices 0-99 into the bundled control cells."
+                },
+                "control_profiles": {
+                    "type": "string",
+                    "format": "directory-path",
+                    "description": "A profiles run's output folder, or its controls/profiles subfolder. Required when control_source is profiles."
+                },
+                "control_filter_column": {
+                    "type": "string",
+                    "description": "The obs column that marks unperturbed cells (profiles mode)."
+                },
+                "control_filter_values": {
+                    "type": "array",
+                    "items": { "type": "string" },
+                    "description": "The values in that column which mark unperturbed cells."
+                },
+                "group_by": {
+                    "type": "array",
+                    "items": { "type": "string" },
+                    "description": "obs columns to build one profile per group, for example sample or cell type."
+                },
+                "profile_mode": {
+                    "type": "string",
+                    "default": "pool",
+                    "enum": ["pool", "micro"],
+                    "description": "One pooled profile per group, or random k-cell micro-pseudobulks."
+                },
+                "micro_k": {
+                    "type": "integer",
+                    "description": "Cells per micro-pseudobulk. Blank uses the decoder's own k."
+                }
+            }
+        },
+        "generation": {
+            "title": "Generation and scoring",
+            "type": "object",
+            "description": "What the GPU generates and how it is scored.",
+            "properties": {
+                "replicates": {
+                    "type": "integer",
+                    "default": 3,
+                    "minimum": 1,
+                    "maximum": 10,
+                    "description": "Samples per prediction at temperature 0.7."
+                },
+                "max_new_tokens": {
+                    "type": "integer",
+                    "default": 8192,
+                    "enum": [1024, 2048, 4096, 8192],
+                    "description": "Length cap per replicate, at about 2 tokens per gene. 8,192 is the value Google's model card gives as matching their evaluation setup."
+                },
+                "readout_genes": {
+                    "type": "string",
+                    "description": "Comma-separated symbols. The first is the primary ranking readout."
+                },
+                "seed": {
+                    "type": "integer",
+                    "default": 42,
+                    "description": "Base seed. Per-prediction seeds are derived from it and are stable across re-sharding and -resume."
+                },
+                "shard_size": {
+                    "type": "integer",
+                    "default": 0,
+                    "minimum": 0,
+                    "description": "Predictions per GPU task, and the -resume granularity. 0 lets BUILD_PROMPTS size them."
+                },
+                "output_detail": {
+                    "type": "string",
+                    "default": "auto",
+                    "enum": ["auto", "targeted", "screen"],
+                    "description": "Which output set AGGREGATE writes. auto picks targeted at 50 predictions or fewer."
+                },
+                "write_replicate_matrices": {
+                    "type": "string",
+                    "default": "auto",
+                    "enum": ["auto", "true", "false"],
+                    "description": "Dense per-replicate h5ad. Forced off above 10,000 predictions."
+                },
+                "resolve_smiles_online": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Look up missing SMILES in PubChem. Sends compound names to NIH."
+                }
+            }
+        },
+        "training": {
+            "title": "Decoder training and evaluation",
+            "type": "object",
+            "description": "Observed perturbation data (evaluate and train-decoder).",
+            "properties": {
+                "perturbation_column": {
+                    "type": "string",
+                    "description": "The obs column naming the perturbation applied to each cell."
+                },
+                "control_value": {
+                    "type": "string",
+                    "description": "The value in that column marking unperturbed cells."
+                },
+                "context_column": {
+                    "type": "string",
+                    "description": "Donor, cell line or cell type, recorded for QC."
+                },
+                "deg_threshold": {
+                    "type": "number",
+                    "default": 3.7,
+                    "description": "Differential-expression threshold used while training."
+                },
+                "holdout_perturbations": {
+                    "type": "string",
+                    "description": "Comma-separated perturbations held out to measure fidelity."
+                }
+            }
+        },
+        "execution": {
+            "title": "Execution",
+            "type": "object",
+            "description": "Containers and vLLM engine settings. Not supplied by Cirro.",
+            "properties": {
+                "container_tools": {
+                    "type": "string",
+                    "default": "public.ecr.aws/cirrobio/cellgemma-tools@sha256:7b6ce38ef4dad1a2f912f9db2a10197cf4cdc4c12c507b52d87344b55e4a1241",
+                    "description": "Image for every CPU process. Digest only: Nextflow rejects a reference carrying both a tag and a digest."
+                },
+                "container_vllm": {
+                    "type": "string",
+                    "default": "public.ecr.aws/cirrobio/cellgemma-vllm@sha256:2f358a90e4c0e0f14aa2b17568fdb9bff6861f2ced1f9d17bbefefb010bf86d6",
+                    "description": "Image for GENERATE. Digest only, as above."
+                },
+                "gpu_memory_utilization": {
+                    "type": "number",
+                    "default": 0.9,
+                    "description": "Fraction of GPU memory vLLM may use."
+                },
+                "max_num_seqs": {
+                    "type": "integer",
+                    "description": "Concurrent sequences in the vLLM engine. Blank lets the backend choose."
+                },
+                "enforce_eager": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Disable CUDA graph capture; lower memory, slower."
+                },
+                "mock_generate": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Generate with the mock backend, so the workflow runs without a GPU or the weights."
+                }
+            }
+        }
+    },
+    "allOf": [
+        { "$ref": "#/$defs/mode_and_output" },
+        { "$ref": "#/$defs/reference_data" },
+        { "$ref": "#/$defs/input_data" },
+        { "$ref": "#/$defs/decoder" },
+        { "$ref": "#/$defs/control_profiles" },
+        { "$ref": "#/$defs/generation" },
+        { "$ref": "#/$defs/training" },
+        { "$ref": "#/$defs/execution" }
+    ]
+}

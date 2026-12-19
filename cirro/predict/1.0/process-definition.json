@@ -1,0 +1,38 @@
+{
+  "id": "process-cirro-cellgemma-predict-1-0",
+  "name": "Predict Perturbation Responses (CellGemma)",
+  "desc": "CellGemma is a Google DeepMind model (Apache-2.0); not a Google product. Predict transcriptional responses to drugs, CRISPR perturbations, cytokines and clinical treatments with CellGemma (research use only).",
+  "executor": "NEXTFLOW",
+  "category": "Single-Cell Analysis",
+  "dataType": "Perturbation Predictions (CellGemma)",
+  "parentProcessIds": [
+    "process-cirro-cellgemma-train-decoder-1-0",
+    "process-cirro-cellgemma-profiles-1-0",
+    "table_csv_tsv"
+  ],
+  "childProcessIds": [],
+  "allowMultipleSources": true,
+  "usesSampleSheet": false,
+  "executionModes": [
+    "STANDARD"
+  ],
+  "documentationUrl": "https://<DOCS_SITE>/pipelines/catalog-single-cell/#predict-perturbation-responses-cellgemma",
+  "inlineDocumentationUri": "s3://<RESOURCES_BUCKET>/<PROCESS_DIRECTORY>/README.md",
+  "code": {
+    "repository": "GITHUBPUBLIC",
+    "uri": "CirroBio/cellgemma-nf",
+    "script": "main.nf",
+    "version": "v1.0.14",
+    "executorVersion": "25.10.4"
+  },
+  "computeDefaults": [
+    {
+      "executor": "NEXTFLOW",
+      "json": "s3://<RESOURCES_BUCKET>/<PROCESS_DIRECTORY>/process-compute.config",
+      "name": "Default"
+    }
+  ],
+  "paramMapJson": "s3://<RESOURCES_BUCKET>/<PROCESS_DIRECTORY>/process-input.json",
+  "formJson": "s3://<RESOURCES_BUCKET>/<PROCESS_DIRECTORY>/process-form.json",
+  "webOptimizationJson": "s3://<RESOURCES_BUCKET>/<PROCESS_DIRECTORY>/process-output.json"
+}

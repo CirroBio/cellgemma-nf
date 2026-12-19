@@ -1,0 +1,20 @@
+{
+  "mode": "predict",
+  "outdir": "$.dataset.dataPath",
+  "perturbations": "$.structuredInputs.perturbations.path",
+  "perturbations_file": "$.dataset.params.perturbations_file",
+  "decoder": "$.dataset.params.decoder",
+  "custom_decoder": "$.dataset.params.custom_decoder",
+  "control_source": "profiles",
+  "control_profiles": "$.dataset.params.control_profiles",
+  "readout_genes": "$.dataset.params.readout_genes",
+  "replicates": "$.dataset.params.replicates",
+  "max_new_tokens": "$.dataset.params.max_new_tokens",
+  "output_detail": "$.dataset.params.output_detail",
+  "shard_size": "$.dataset.params.shard_size",
+  "write_replicate_matrices": "$.dataset.params.write_replicate_matrices",
+  "seed": "$.dataset.params.seed",
+  "resolve_smiles_online": "$.dataset.params.resolve_smiles_online",
+  "model_dir": "$.referencesBucketUri|/cellgemma/e4b-6212145e/model/",
+  "assets_dir": "$.referencesBucketUri|/cellgemma/e4b-6212145e/assets/"
+}

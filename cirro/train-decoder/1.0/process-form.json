@@ -1,0 +1,99 @@
+{
+  "form": {
+    "type": "object",
+    "title": "Train Expression Decoder (CellGemma)",
+    "description": "Trains a replacement ExpressionDecoder on your own perturbation screen. A decoder fixes the units - your platform's library depth and gene set - not the biology: it cannot teach the backbone a response it never learned. Research use only. CellGemma outputs are computational hypotheses requiring laboratory validation; not for clinical diagnosis, patient care or medical decisions. This pipeline runs CellGemma, a model developed and released by Google DeepMind under the Apache License 2.0. \"CellGemma\" and \"Gemma\" are marks of Google LLC, used here only to identify the model this pipeline runs. This pipeline is not a Google product. Cirro is not affiliated with, endorsed by, or sponsored by Google.",
+    "properties": {
+      "input": {
+        "title": "Observed Perturbation Screen",
+        "description": "An AnnData .h5ad or 10x .h5 holding raw integer counts for human cells, with both the control arm and the perturbed arms in one file. Normalized matrices and mouse data are rejected.",
+        "type": "string",
+        "format": "file-path",
+        "pattern": "(_filtered_matrix|_cellbender_filter_matrix)\\.h5ad$|\\.h5ad$|filtered_feature_bc_matrix\\.h5$",
+        "errorMessage": "Must be an AnnData (.h5ad) or 10x filtered feature-barcode matrix (.h5) file",
+        "process": [
+          "process-nf-core-scrnaseq-4-2-0",
+          "single-cell-h5",
+          "process-hutch-cellranger-*",
+          "process-cirro-azimuth-1"
+        ]
+      },
+      "perturbation_column": {
+        "title": "Perturbation Column",
+        "description": "The obs column naming the perturbation applied to each cell, for example guide_identity or treatment.",
+        "type": "string"
+      },
+      "control_value": {
+        "title": "Control Value",
+        "description": "The value in the perturbation column that marks unperturbed cells, for example non-targeting or DMSO.",
+        "type": "string"
+      },
+      "context_column": {
+        "title": "Context Column",
+        "description": "An obs column grouping cells by donor, cell line or cell type. Per-context means are computed from it for QC and for pairing perturbed cells with controls. Leave blank to treat the whole file as one context.",
+        "type": "string"
+      },
+      "library_depth": {
+        "title": "Library Depth (S)",
+        "description": "Counts each pseudobulk profile is normalized to before log1p. Leave blank to use the median pseudobulk library size of this dataset, which is reported in the training QC.",
+        "type": "integer",
+        "minimum": 1
+      },
+      "pseudobulk_k": {
+        "title": "Pseudobulk Cells (k)",
+        "description": "Cells per micro-pseudobulk. 3 matches the genetic and cytokine screens CellGemma was trained on; raise it for sparser chemical screens.",
+        "type": "integer",
+        "default": 3,
+        "minimum": 3,
+        "maximum": 20
+      },
+      "deg_threshold": {
+        "title": "DEG Wilcoxon Threshold",
+        "description": "Wilcoxon score above which a gene counts as differentially expressed and enters the training sequences. Lower values admit more genes and more noise.",
+        "type": "number",
+        "default": 3.7,
+        "minimum": 0
+      },
+      "holdout_perturbations": {
+        "title": "Held-Out Perturbations",
+        "description": "Comma-separated perturbation labels to keep out of training and use for the fidelity check. Leave blank to hold out a random subset. The fidelity check is how you judge whether the decoder is usable.",
+        "type": "string"
+      },
+      "symbol_column": {
+        "title": "Gene Symbol Column",
+        "description": "A column in var holding HGNC symbols. Leave blank to auto-detect gene_symbols, gene_symbol, feature_name or gene_name, falling back to var_names.",
+        "type": "string"
+      },
+      "counts_layer": {
+        "title": "Counts Layer",
+        "description": "A layer holding raw integer counts. Leave blank to use X.",
+        "type": "string"
+      }
+    },
+    "required": [
+      "input",
+      "perturbation_column",
+      "control_value"
+    ]
+  },
+  "ui": {
+    "perturbation_column": {
+      "ui:placeholder": "guide_identity"
+    },
+    "control_value": {
+      "ui:placeholder": "non-targeting"
+    },
+    "context_column": {
+      "ui:placeholder": "donor"
+    },
+    "holdout_perturbations": {
+      "ui:placeholder": "IFNG,IL2,TNF"
+    },
+    "symbol_column": {
+      "ui:placeholder": "gene_symbols"
+    },
+    "counts_layer": {
+      "ui:placeholder": "counts"
+    }
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "mode": "evaluate",
+  "outdir": "$.dataset.dataPath",
+  "input": "$.dataset.params.input",
+  "perturbation_column": "$.dataset.params.perturbation_column",
+  "control_value": "$.dataset.params.control_value",
+  "perturbation_map": "$.structuredInputs.perturbation_map.path",
+  "decoder": "$.dataset.params.decoder",
+  "custom_decoder": "$.dataset.params.custom_decoder",
+  "library_depth": "$.dataset.params.library_depth",
+  "pseudobulk_k": "$.dataset.params.pseudobulk_k",
+  "symbol_column": "$.dataset.params.symbol_column",
+  "counts_layer": "$.dataset.params.counts_layer",
+  "min_cells": "$.dataset.params.min_cells",
+  "replicates": "$.dataset.params.replicates",
+  "max_new_tokens": "$.dataset.params.max_new_tokens",
+  "shard_size": "$.dataset.params.shard_size",
+  "seed": "$.dataset.params.seed",
+  "resolve_smiles_online": "$.dataset.params.resolve_smiles_online",
+  "model_dir": "$.referencesBucketUri|/cellgemma/e4b-6212145e/model/",
+  "assets_dir": "$.referencesBucketUri|/cellgemma/e4b-6212145e/assets/"
+}

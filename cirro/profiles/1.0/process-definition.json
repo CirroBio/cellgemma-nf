@@ -1,0 +1,45 @@
+{
+  "id": "process-cirro-cellgemma-profiles-1-0",
+  "name": "Build Control Profiles (CellGemma)",
+  "desc": "CellGemma is a Google DeepMind model (Apache-2.0); not a Google product. Turn unperturbed single-cell data into CellGemma-ready control profiles, with gene-symbol mapping and coverage QC, before spending GPU time on predictions.",
+  "executor": "NEXTFLOW",
+  "category": "Single-Cell Analysis",
+  "dataType": "Control Profiles (CellGemma)",
+  "parentProcessIds": [
+    "process-nf-core-scrnaseq-4-2-0",
+    "single-cell-h5",
+    "process-hutch-cellranger-gex-1-0",
+    "process-hutch-cellranger-gex-1-1",
+    "process-hutch-cellranger-gex-fetchngs-1-0",
+    "process-hutch-cellranger-multi-1-0",
+    "process-hutch-cellranger-flex-1-0",
+    "process-cirro-azimuth-1"
+  ],
+  "childProcessIds": [
+    "process-cirro-cellgemma-predict-1-0"
+  ],
+  "allowMultipleSources": true,
+  "usesSampleSheet": false,
+  "executionModes": [
+    "STANDARD"
+  ],
+  "documentationUrl": "https://<DOCS_SITE>/pipelines/catalog-single-cell/#build-control-profiles-cellgemma",
+  "inlineDocumentationUri": "s3://<RESOURCES_BUCKET>/<PROCESS_DIRECTORY>/README.md",
+  "code": {
+    "repository": "GITHUBPUBLIC",
+    "uri": "CirroBio/cellgemma-nf",
+    "script": "main.nf",
+    "version": "v1.0.14",
+    "executorVersion": "25.10.4"
+  },
+  "computeDefaults": [
+    {
+      "executor": "NEXTFLOW",
+      "json": "s3://<RESOURCES_BUCKET>/<PROCESS_DIRECTORY>/process-compute.config",
+      "name": "Default"
+    }
+  ],
+  "paramMapJson": "s3://<RESOURCES_BUCKET>/<PROCESS_DIRECTORY>/process-input.json",
+  "formJson": "s3://<RESOURCES_BUCKET>/<PROCESS_DIRECTORY>/process-form.json",
+  "webOptimizationJson": "s3://<RESOURCES_BUCKET>/<PROCESS_DIRECTORY>/process-output.json"
+}

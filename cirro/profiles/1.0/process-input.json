@@ -1,0 +1,18 @@
+{
+  "mode": "profiles",
+  "outdir": "$.dataset.dataPath",
+  "input": "$.dataset.params.input",
+  "decoders": "$.dataset.params.decoders[*]",
+  "custom_decoder": "$.dataset.params.custom_decoder",
+  "library_depth": "$.dataset.params.library_depth",
+  "pseudobulk_k": "$.dataset.params.pseudobulk_k",
+  "symbol_column": "$.dataset.params.symbol_column",
+  "counts_layer": "$.dataset.params.counts_layer",
+  "control_filter_column": "$.dataset.params.control_filter_column",
+  "control_filter_values": "$.dataset.params.control_filter_values[*]",
+  "group_by": "$.dataset.params.group_by[*]",
+  "profile_mode": "$.dataset.params.profile_mode",
+  "micro_k": "$.dataset.params.micro_k",
+  "min_cells": "$.dataset.params.min_cells",
+  "assets_dir": "$.referencesBucketUri|/cellgemma/e4b-6212145e/assets/"
+}

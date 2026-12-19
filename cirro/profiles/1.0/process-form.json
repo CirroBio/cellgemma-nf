@@ -1,0 +1,224 @@
+{
+  "form": {
+    "type": "object",
+    "title": "Build Control Profiles (CellGemma)",
+    "description": "Builds CellGemma control profiles from unperturbed cells and reports gene coverage before any GPU time is spent. Research use only. CellGemma outputs are computational hypotheses requiring laboratory validation; not for clinical diagnosis, patient care or medical decisions. This pipeline runs CellGemma, a model developed and released by Google DeepMind under the Apache License 2.0. \"CellGemma\" and \"Gemma\" are marks of Google LLC, used here only to identify the model this pipeline runs. This pipeline is not a Google product. Cirro is not affiliated with, endorsed by, or sponsored by Google.",
+    "properties": {
+      "input": {
+        "title": "Single-Cell Counts",
+        "description": "An AnnData .h5ad or 10x .h5 holding raw integer counts for human cells. From nf-core/scrnaseq use the filtered or cellbender-filtered matrix, never the _raw_ one. Normalized matrices and mouse data are rejected.",
+        "type": "string",
+        "format": "file-path",
+        "pattern": "(_filtered_matrix|_cellbender_filter_matrix)\\.h5ad$|\\.h5ad$|filtered_feature_bc_matrix\\.h5$",
+        "errorMessage": "Must be an AnnData (.h5ad) or 10x filtered feature-barcode matrix (.h5) file",
+        "process": [
+          "process-nf-core-scrnaseq-4-2-0",
+          "single-cell-h5",
+          "process-hutch-cellranger-*",
+          "process-cirro-azimuth-1"
+        ]
+      },
+      "decoders": {
+        "title": "Expression Decoders",
+        "description": "One profile set is built per decoder, because each decoder has its own gene list and library depth. Pick the decoders you intend to predict with; a profile can only be used with the decoder it was built for.",
+        "type": "array",
+        "uniqueItems": true,
+        "default": [
+          "tahoe"
+        ],
+        "items": {
+          "type": "string",
+          "oneOf": [
+            {
+              "const": "tahoe",
+              "title": "tahoe - drug, single-cell screen across ~50 cancer lines (Tahoe-100M)"
+            },
+            {
+              "const": "emeraldbay",
+              "title": "emeraldbay - drug, cancer pharmacology including combinations (EmeraldBay)"
+            },
+            {
+              "const": "sciplex",
+              "title": "sciplex - drug, A549 / K562 / MCF7 dose screen (SciPlex 3)"
+            },
+            {
+              "const": "k562",
+              "title": "k562 - knockdown, K562 CRISPRi Perturb-seq"
+            },
+            {
+              "const": "hepg2",
+              "title": "hepg2 - knockdown, HepG2 CRISPRi Perturb-seq"
+            },
+            {
+              "const": "jurkat",
+              "title": "jurkat - knockdown, Jurkat CRISPRi Perturb-seq"
+            },
+            {
+              "const": "rpe1",
+              "title": "rpe1 - knockdown, RPE1 CRISPRi Perturb-seq"
+            },
+            {
+              "const": "norman",
+              "title": "norman - activation, K562 single and paired CRISPRa (Norman)"
+            },
+            {
+              "const": "vcc",
+              "title": "vcc - knockdown, embryonic stem cells (Virtual Cell Challenge; weakest accuracy)"
+            },
+            {
+              "const": "dong",
+              "title": "dong - cytokine, PBMC single and combined cytokines (Dong)"
+            }
+          ]
+        }
+      },
+      "custom_decoder": {
+        "title": "Custom Decoder Folder",
+        "description": "Overrides Expression Decoders. A folder holding config.json, model.safetensors and mean_delta_global.json. A decoder from Train Expression Decoder (CellGemma) records its own Library Depth and Pseudobulk Cells, so leave those blank; a decoder from anywhere else publishes no normalization values and needs both. The profiles built here record the decoder's checksum and can only be used with that same decoder.",
+        "type": "string",
+        "format": "directory-path",
+        "process": ["process-cirro-cellgemma-train-decoder-1-0"]
+      },
+      "symbol_column": {
+        "title": "Gene Symbol Column",
+        "description": "A column in var holding HGNC symbols. Leave blank to auto-detect gene_symbols, gene_symbol, feature_name or gene_name, falling back to var_names. nf-core/scrnaseq output has Ensembl IDs in var_names, so the symbol column matters there.",
+        "type": "string"
+      },
+      "counts_layer": {
+        "title": "Counts Layer",
+        "description": "A layer holding raw integer counts. Leave blank to use X.",
+        "type": "string"
+      },
+      "control_filter_column": {
+        "title": "Control Filter Column",
+        "description": "An obs column used to keep only unperturbed cells, for example treatment. Leave blank to use every cell in the file.",
+        "type": "string"
+      },
+      "group_by": {
+        "title": "Group By",
+        "description": "obs columns that split the cells into separate profiles, for example sample or cell_type. Leave empty for one profile over all the kept cells.",
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "profile_mode": {
+        "title": "Profile Mode",
+        "description": "Pool makes one profile per group. Micro makes random k-cell pseudobulks within each group, which can be used as replicate controls in a prediction run. K-means makes the same k-cell pseudobulks but groups similar cells together, so each profile describes a sub-population rather than a random draw.",
+        "type": "string",
+        "default": "pool",
+        "enum": [
+          "pool",
+          "micro",
+          "kmeans"
+        ],
+        "enumNames": [
+          "Pool - one profile per group",
+          "Micro - random k-cell pseudobulks per group",
+          "K-means - k-cell pseudobulks of similar cells"
+        ]
+      },
+      "min_cells": {
+        "title": "Minimum Cells per Profile",
+        "description": "A pooled profile below this many cells fails. Profiles below 200 cells are flagged in the QC table; no minimum has been published, so this is a conservative default.",
+        "type": "integer",
+        "default": 50,
+        "minimum": 1
+      }
+    },
+    "required": [
+      "input"
+    ],
+    "dependencies": {
+      "custom_decoder": {
+        "properties": {
+          "library_depth": {
+            "title": "Library Depth (S)",
+            "description": "Counts each pseudobulk profile is normalized to before log1p. A custom decoder publishes no value, so it has to be given; the Train Expression Decoder run that produced the decoder reports the one it used.",
+            "type": "integer",
+            "minimum": 1
+          },
+          "pseudobulk_k": {
+            "title": "Pseudobulk Cells (k)",
+            "description": "Cells per pseudobulk the custom decoder was trained at. Profiles built at a different k describe a different kind of sample than the decoder was fitted on.",
+            "type": "integer",
+            "minimum": 3,
+            "maximum": 20
+          }
+        },
+        "required": [
+          "library_depth",
+          "pseudobulk_k"
+        ]
+      },
+      "control_filter_column": {
+        "properties": {
+          "control_filter_values": {
+            "title": "Control Filter Values",
+            "description": "Values of the filter column that mark unperturbed cells, for example DMSO or non-targeting. Cells matching any of them are kept.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "control_filter_values"
+        ]
+      }
+    },
+    "allOf": [
+      {
+        "if": {
+          "properties": {
+            "profile_mode": {
+              "enum": [
+                "micro",
+                "kmeans"
+              ]
+            }
+          }
+        },
+        "then": {
+          "properties": {
+            "micro_k": {
+              "title": "Cells per Micro-Pseudobulk",
+              "description": "Leave blank to use the decoder's own k: 20 for tahoe and emeraldbay, 10 for sciplex, 3 for the CRISPR and cytokine decoders.",
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        }
+      }
+    ]
+  },
+  "ui": {
+    "ui:order": [
+      "input",
+      "decoders",
+      "custom_decoder",
+      "library_depth",
+      "pseudobulk_k",
+      "symbol_column",
+      "counts_layer",
+      "control_filter_column",
+      "control_filter_values",
+      "group_by",
+      "profile_mode",
+      "micro_k",
+      "*"
+    ],
+    "decoders": {
+      "ui:widget": "checkboxes"
+    },
+    "symbol_column": {
+      "ui:placeholder": "gene_symbols"
+    },
+    "counts_layer": {
+      "ui:placeholder": "counts"
+    },
+    "control_filter_column": {
+      "ui:placeholder": "treatment"
+    }
+  }
+}

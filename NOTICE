@@ -1,0 +1,104 @@
+nf-cellgemma
+Copyright 2026 Fred Hutchinson Cancer Center
+
+This product includes software developed at Fred Hutchinson Cancer Center,
+licensed under the Apache License, Version 2.0 (see LICENSE).
+
+
+================================================================================
+Vendored code: robert-mcdermott/cellgemma-mlx
+================================================================================
+
+The Python package in `bin/cellgemma_kit/` is vendored from:
+
+    Project:  cellgemma-mlx
+    Source:   https://github.com/robert-mcdermott/cellgemma-mlx
+    Commit:   <UPSTREAM_COMMIT>
+    License:  Apache License, Version 2.0
+    Copyright 2026 Robert McDermott
+
+A copy of the upstream license, as distributed with cellgemma-mlx, is kept at
+`third_party/cellgemma-mlx/LICENSE`.
+
+The upstream project publishes no NOTICE file. It is vendored rather than
+installed from PyPI because `cellgemma-kit` declares `mlx-lm` as an
+unconditional dependency; MLX runs on Apple silicon only, and this pipeline
+runs on Linux.
+
+Section 4(b) of the Apache License requires that modified files carry
+prominent notices stating that they were changed. Each modified file below
+carries such a notice in its module docstring, and the full change record is
+the table in this file.
+
+
+Files vendored UNCHANGED from cellgemma-mlx
+--------------------------------------------------------------------------------
+
+    bin/cellgemma_kit/decoder.py
+    bin/cellgemma_kit/prompts.py
+    bin/cellgemma_kit/chem.py
+    bin/cellgemma_kit/backends/base.py
+
+
+Files MODIFIED by Fred Hutchinson Cancer Center
+--------------------------------------------------------------------------------
+
+All modifications fall under three headings:
+
+    (A) Remove the MLX dependency, so the package imports and runs on Linux.
+    (B) Load every asset from a local directory staged by Nextflow, instead of
+        from the Hugging Face Hub. The containers run with `HF_HUB_OFFLINE=1`,
+        so there is no download path and a missing file is a staging error.
+    (C) Accept a user-supplied ("custom") decoder, not only the decoders
+        published with the model.
+
+| File | Headings | Change |
+|---|---|---|
+| `constants.py` | C | Adds a `DecoderInfo` value object carrying the decoder identity, library depth S, pseudobulk size k, gene list and mean global shift. The built-in decoder table now produces `DecoderInfo` values, and a custom decoder can produce one from its own directory plus a user-supplied S and k. |
+| `hub.py` | B, C | Hugging Face Hub calls removed; every asset is read from the staged assets directory. The decoder loader takes a `DecoderInfo` as well as a published name, so a custom decoder is read from its own path. |
+| `controls.py` | C | `ControlProfile` takes a `DecoderInfo` in place of a built-in decoder name, and records the decoder it was built for: the published name, or for a custom decoder the sha256 of its `model.safetensors` together with the library depth and pseudobulk size used. |
+| `preprocess.py` | C | Library depth S and pseudobulk size k are taken from the `DecoderInfo` passed in, rather than looked up in the built-in decoder table, so profiles can be built for a custom decoder. |
+| `paths.py` | B | Resolves the staged `CELLGEMMA_ASSETS_DIR` and `CELLGEMMA_MODEL_DIR` instead of a developer's local `models/` folder with a fallback to the Hugging Face cache. A missing file raises instead of triggering a download. The two directories are kept apart so CPU tasks stage about 150 MB rather than 15.6 GB. |
+| `pipeline.py` | A | The serial `predict_many` loop is replaced by batch calls into the backend. `Perturbation`, `PromptBundle`, `PredictionSet` and `from_spec` are kept. |
+| `screen.py` | A | Upstream's serial single-machine screen runner and its append-only JSONL resume logic are removed; Nextflow performs both. The perturbation-table reader and the readout scoring are kept, with one deliberate behaviour change: readout z-scores are computed within each control profile rather than pooled across the run, so the effect of a perturbation is not confounded with the identity of the control cells. |
+| `backends/__init__.py` | A | No longer imports the MLX backends. Upstream imported `local` and `mlx_server` unconditionally, and `mlx_server` pulls in `httpx`, so importing the package upstream fails on Linux. vLLM is imported lazily, because CPU tasks import this package and the vLLM wheel is present only in the GPU image. |
+| `backends/local.py` | A | The MLX backend is removed. `MockBackend` is kept with its behaviour unchanged, because the ported tests import it. |
+| `__init__.py` | A, B, C | Package docstring and exports updated to match the changes above. |
+
+Upstream modules deliberately NOT vendored: `backends/mlx_server.py`, `cli.py`
+and `service/` (MLX-specific or not used here).
+
+Any file under `bin/cellgemma_kit/` that is not listed above is
+original work of this repository and is not derived from cellgemma-mlx. This
+includes `backends/vllm_backend.py`, which replaces upstream's MLX backend
+and is written against the unchanged `backends/base.py` interface.
+
+The package `bin/cellgemma_cirro/` is entirely original work of this
+repository. Nothing in it derives from cellgemma-mlx.
+
+When a vendored file is modified, added or removed, update this table in the
+same change.
+
+
+================================================================================
+Model and data attribution
+================================================================================
+
+This pipeline runs Google DeepMind's CellGemma model (`google/cellgemma-e4b`),
+which is licensed under the Apache License, Version 2.0. The model weights and
+helper assets are not redistributed in this repository or in its container
+images; they are staged at run time from a separately hosted copy, which
+carries its own `LICENSE` and `ATTRIBUTION.md`.
+
+Research use only. CellGemma outputs are computational hypotheses requiring
+laboratory validation; not for clinical diagnosis, patient care or medical
+decisions.
+
+This pipeline runs CellGemma, a model developed and released by Google
+DeepMind under the Apache License 2.0. "CellGemma" and "Gemma" are marks of
+Google LLC, used here only to identify the model this pipeline runs. This
+pipeline is not a Google product. Cirro is not affiliated with, endorsed by,
+or sponsored by Google.
+
+Licenses of the pipeline's runtime dependencies are listed in
+`THIRD_PARTY_LICENSES.md`.

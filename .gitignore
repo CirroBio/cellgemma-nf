@@ -1,0 +1,14 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+.DS_Store
+
+# Nextflow's working directory and logs, if the pipeline is run from a checkout.
+work/
+.nextflow/
+.nextflow.log*
+
+# Synthetic fixtures, regenerated with `python tests/fixtures.py`, and what a test run writes.
+tests/data/
+results*/
