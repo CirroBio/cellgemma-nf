@@ -98,3 +98,30 @@ def test_a_generation_that_fills_the_budget_is_reported_as_truncated():
     roomy = MockBackend().generate([prompt], 1, SamplingConfig(max_new_tokens=4096))[0][0]
     assert roomy.completion_tokens < 4096
     assert roomy.finish_reason == "stop"
+
+
+def test_unmatched_conditions_are_named_but_capped():
+    """One warning per cause, not one per condition.
+
+    A two-row perturbation map over Norman 2019 leaves 234 arms unmapped, which used to
+    emit 234 warnings and bury anything that mattered.
+    """
+    import cg_evaluate
+
+    many = [f"GENE{i:03d}" for i in range(234)]
+    assert cg_evaluate.name_list(many).endswith("and 224 more")
+    assert cg_evaluate.name_list(many).count(",") == cg_evaluate.NAMES_SHOWN - 1
+
+    # Under the cap every name is shown, and nothing is appended.
+    assert cg_evaluate.name_list(["KLF1", "BAK1"]) == "BAK1, KLF1"
+    assert "more" not in cg_evaluate.name_list(many[: cg_evaluate.NAMES_SHOWN])
+    assert cg_evaluate.name_list([]) == ""
+
+
+def test_condition_names_do_not_carry_their_numpy_repr():
+    """obs labels arrive as numpy scalars, whose repr is np.str_('AHR')."""
+    import numpy as np
+
+    import cg_evaluate
+
+    assert cg_evaluate.name_list([str(np.str_("AHR"))]) == "AHR"

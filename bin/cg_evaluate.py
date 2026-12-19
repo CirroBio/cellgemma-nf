@@ -168,18 +168,24 @@ def main() -> int:
     }
 
     expressed = control_mean > MIN_CONTROL_EXPRESSION
-    rows, scatter, unmatched = [], [], []
+    rows, scatter = [], []
+    # Two different things, kept apart because only one of them is a problem. An observed
+    # condition the map does not name is the normal case: mapping a subset of the arms is
+    # how most of these runs are set up. A condition the map does name but that has no
+    # prediction is a gap in the predict step's output, and the names are what diagnose it.
+    # obs labels arrive as numpy scalars, whose repr is np.str_('AHR'); str() first.
+    unmapped, unpredicted = [], []
 
     for condition, block in observed.by_condition.items():
         if condition == args.control_value:
             continue
         perturbation_id = label_map.get(condition)
         if perturbation_id is None:
-            unmatched.append(condition)
+            unmapped.append(str(condition))
             continue
         matches = [pid for pid in predicted if pid.startswith(f"{perturbation_id}__")]
         if not matches:
-            unmatched.append(condition)
+            unpredicted.append(str(condition))
             continue
 
         observed_lfc = block.mean(axis=0) - control_mean
@@ -252,11 +258,24 @@ def main() -> int:
         "evaluate", outdir,
         decoder=info.name,
         n_conditions_scored=len(rows),
-        n_unmatched=len(unmatched),
+        n_unmatched=len(unmapped) + len(unpredicted),
         gene_coverage=report["decoder_gene_coverage"],
     )
-    for condition in unmatched:
-        manifest.warn(f"Observed condition {condition!r} had no matching prediction.")
+    if unmapped:
+        # The common reason to read this warning is one mistyped label, so it has to read
+        # properly at n=1, not only at the n=234 a deliberate subset produces.
+        noun = "condition" if len(unmapped) == 1 else "conditions"
+        manifest.warn(
+            f"{len(unmapped)} observed {noun} not named in the perturbation map, so not "
+            f"scored: {name_list(unmapped)}."
+        )
+    if unpredicted:
+        noun = "condition" if len(unpredicted) == 1 else "conditions"
+        manifest.warn(
+            f"{len(unpredicted)} observed {noun} named in the perturbation map but with no "
+            f"prediction to score against: {name_list(unpredicted)}. Check the predict "
+            "step's output."
+        )
 
     manifest.add(write_table(rows, evaluation / "per_perturbation_metrics",
                              sort_by=["prediction_id"], index_column="prediction_id",
@@ -280,6 +299,21 @@ def main() -> int:
         f"mean-shift baseline {summary['median_baseline_pearson_lfc']}."
     )
     return 0
+
+
+NAMES_SHOWN = 10
+
+
+def name_list(names: list[str]) -> str:
+    """Condition names for a warning, capped so one bad run cannot bury the others.
+
+    A run that maps a handful of arms out of hundreds leaves hundreds unmapped, and naming
+    every one of them is how a warning that matters gets lost.
+    """
+    shown = ", ".join(sorted(names)[:NAMES_SHOWN])
+    if len(names) > NAMES_SHOWN:
+        return f"{shown} and {len(names) - NAMES_SHOWN} more"
+    return shown
 
 
 def spearman(a: np.ndarray, b: np.ndarray) -> float | None:
