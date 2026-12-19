@@ -114,7 +114,7 @@ offered.
 ## Repo layout
 
 ```
-nf-cellgemma/
+cellgemma-nf/
   main.nf                      # dispatch on params.mode
   nextflow.config              # params, profiles (test, local_gpu), offline env flags
   nextflow_schema.json
