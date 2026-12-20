@@ -274,9 +274,17 @@ of an older pipeline version keep working.
 
 1. Download the new revision, excluding the three withheld decoders so they
    never reach the disk: `hf download google/cellgemma-e4b --revision <new>
-   --exclude 'decoders/parse/*' 'decoders/l1000/*' 'decoders/tisch/*'
-   --local-dir <staging>`. Below huggingface_hub 0.34 the command is spelled
-   `huggingface-cli download`.
+   --exclude 'decoders/parse/*' --exclude 'decoders/l1000/*' --exclude
+   'decoders/tisch/*' --local-dir <staging>`. Below huggingface_hub 0.34 the
+   command is spelled `huggingface-cli download`.
+
+   **One `--exclude` per pattern.** huggingface_hub 2.x reads `--exclude a b
+   c` as `--exclude a` plus `b` and `c` as filenames to fetch, then discards
+   the exclusion altogether — "Ignoring `--exclude` since filenames have been
+   explicitly set", on stderr among the progress bars. A space-separated list
+   therefore downloads the withheld decoders instead of skipping them. The
+   0.x CLI accepted that spelling, so it is worth checking the result rather
+   than trusting the command.
 2. **Fetch by exclusion rather than pruning afterwards.** For `parse` that is
    the point: CC BY-NC data that is never retrieved is never staged and then
    deleted. `l1000` and `tisch` come from sources whose terms Cirro could not
