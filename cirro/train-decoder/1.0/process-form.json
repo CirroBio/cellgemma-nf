@@ -51,7 +51,7 @@
       },
       "holdout_perturbations": {
         "title": "Held-Out Perturbations",
-        "description": "Comma-separated perturbation labels to keep out of training and use for the fidelity check. Leave blank to hold out a random subset. The fidelity check is how you judge whether the decoder is usable.",
+        "description": "Comma-separated perturbation labels to keep out of training and use for the fidelity check. Leave blank and no holdout is measured, so nothing tests whether the decoder generalizes. The fidelity check is how you judge whether the decoder is usable.",
         "type": "string"
       },
       "symbol_column": {

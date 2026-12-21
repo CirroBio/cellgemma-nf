@@ -200,10 +200,14 @@ def main() -> int:
         encoding="utf-8",
     )
 
-    scores = training.fidelity(weights, features, baselines, targets)
-    scores["split"] = "train"
-    rows = [scores]
+    # The in-sample fit belongs in training_qc, not in a file called holdout_fidelity.
+    # Writing it under that name with split="train" was the default path, so the output
+    # that is meant to say whether the decoder generalizes usually said the opposite.
+    train_scores = training.fidelity(weights, features, baselines, targets)
+    train_scores["split"] = "train"
+    rows = []
     if holdout:
+        rows.append(train_scores)
         holdout_set = training.Pseudobulks(
             {c: b for c, b in pseudobulks.by_condition.items()
              if c in holdout or c == args.control_value},
@@ -218,8 +222,15 @@ def main() -> int:
         rows.append(held)
         plot_fidelity(outdir, weights, h_features, h_baselines, h_targets, manifest)
 
-    manifest.add(write_table(rows, outdir / "holdout_fidelity",
-                             description="Reconstruction accuracy on train and holdout"))
+    if rows:
+        manifest.add(write_table(rows, outdir / "holdout_fidelity",
+                                 description="Reconstruction accuracy on train and holdout"))
+    else:
+        manifest.warn(
+            "No holdout perturbations were given, so no holdout fidelity was measured. "
+            "The decoder's ability to generalize is untested; name a few perturbations in "
+            "Held-Out Perturbations to measure it."
+        )
     manifest.add(write_table(stats["per_condition"], outdir / "training_qc",
                              description="Per-condition pseudobulks and selected genes"))
     for name in ("config.json", "model.safetensors", "mean_delta_global.json", "gene_list.txt",
@@ -307,11 +318,14 @@ answer.
 
 - Genes: {len(gene_list)}
 - Overlap with CellGemma's own gene vocabulary: {overlap:.0%}
-- Held-out reconstruction: {"Pearson " + str(holdout['pearson_expression']) + ", R2 " + str(holdout['r2_expression']) if holdout else "not measured (no holdout given)"}
+- Held-out reconstruction, on the perturbation effect: {"Pearson " + str(holdout['pearson_delta']) if holdout else "not measured (no holdout given)"}
+- Held-out reconstruction, on absolute expression: {"Pearson " + str(holdout['pearson_expression']) + ", R2 " + str(holdout['r2_expression']) if holdout else "not measured (no holdout given)"}
 
-For comparison, Google reports r of at least 0.69 and R2 up to 0.97 for the published
-decoders on their held-out splits. A much lower number here means the decoder has not
-learned a usable rank-to-effect relationship, not that the backbone is wrong.
+**Judge the decoder on the first number.** The second pair is computed on absolute
+expression, where the baseline is shared between the observed and predicted vectors and
+dominates the variance: a decoder that predicts no change at all scores around Pearson
+0.96 and R2 0.93 on it. Only `pearson_delta` is measured on the part the decoder
+actually predicts, and it is NaN when the decoder predicts a constant.
 """,
         encoding="utf-8",
     )
