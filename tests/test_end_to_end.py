@@ -204,6 +204,24 @@ def test_both_perturbation_inputs_at_once_is_refused(assets, tmp_path):
     assert "exactly one" in result.stderr.lower()
 
 
+def test_an_unknown_readout_gene_is_refused_before_generation(assets, tmp_path):
+    # cg_decode_score makes the same check, but it runs after GENERATE. Catching it here is
+    # the difference between a run that fails in seconds and one that fails after the whole
+    # GPU bill has been spent.
+    table = tmp_path / "p.csv"
+    table.write_text("id,type,genes\nkd0,knockdown,GENE000\n")
+    env = {**os.environ, "CELLGEMMA_ASSETS_DIR": str(assets)}
+    result = subprocess.run(
+        [sys.executable, str(BIN / "cg_validate_perturbations.py"),
+         "--perturbations", str(table), "--decoder", "tahoe",
+         "--readout-genes", "GENE001,GPMNB", "--out-dir", str(tmp_path)],
+        cwd=tmp_path, env=env, capture_output=True, text=True,
+    )
+    assert result.returncode != 0
+    assert "GPMNB" in result.stderr
+    assert "GENE001" not in result.stderr
+
+
 def test_an_unusable_id_is_refused_by_name(assets, tmp_path):
     table = tmp_path / "p.csv"
     table.write_text("id,type,genes\nbad id/slash,knockdown,GENE000\n")
