@@ -87,7 +87,7 @@ between rank and effect size rather than the effect of any particular perturbati
 | If you want to… | Start with | You will need |
 |---|---|---|
 | Predict responses in your own cells | **Build Control Profiles**, then **Predict** | Unperturbed cells from your system |
-| Try the model without your own controls | **Predict** | Nothing — bundled control profiles are included |
+| Try the model without your own cells | **Build Control Profiles** on a public dataset, then **Predict** | A public single-cell dataset |
 | Find out whether to trust it on your system | **Evaluate** | A dataset where the perturbation was measured |
 | Fix poor accuracy on an unusual system | **Train Expression Decoder** | Observed data covering many perturbations |
 
