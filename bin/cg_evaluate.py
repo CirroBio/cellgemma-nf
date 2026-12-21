@@ -167,8 +167,14 @@ def main() -> int:
                   for f in sorted(Path(args.controls_dir).glob("*.json")))
     }
 
+    # Cells per arm, counted before pseudobulking: build_pseudobulks keeps only the
+    # pseudobulk matrices, and its own floor (MIN_PSEUDOBULKS * k) sits far below the one
+    # the form offers. An arm under either floor is named, not silently narrowed away.
+    cells_per_condition = dict(zip(*np.unique(labels, return_counts=True)))
+
     expressed = control_mean > MIN_CONTROL_EXPRESSION
     rows, scatter = [], []
+    too_few = []
     # Two different things, kept apart because only one of them is a problem. An observed
     # condition the map does not name is the normal case: mapping a subset of the arms is
     # how most of these runs are set up. A condition the map does name but that has no
@@ -178,6 +184,10 @@ def main() -> int:
 
     for condition, block in observed.by_condition.items():
         if condition == args.control_value:
+            continue
+        n_cells = int(cells_per_condition.get(condition, 0))
+        if n_cells < args.min_cells:
+            too_few.append((str(condition), n_cells))
             continue
         perturbation_id = label_map.get(condition)
         if perturbation_id is None:
@@ -194,7 +204,16 @@ def main() -> int:
         for prediction_id in matches:
             control_id = prediction_id.split("__")[1]
             profile = profiles.get(control_id)
-            control_vector = profile.expression if profile else control_mean
+            if profile is None:
+                # Falling back to the observed control mean would score the prediction
+                # against a baseline it was not generated from, and the resulting number
+                # would look perfectly ordinary. cg_decode_score refuses the same thing.
+                raise SystemExit(
+                    f"Prediction {prediction_id!r} was generated against control "
+                    f"{control_id!r}, which is not in --controls-dir. Point it at the "
+                    "control profiles the predict run used."
+                )
+            control_vector = profile.expression
             baseline, _ = mean_shift_baseline(control_vector, genes, assets.mean_deltas)
             predicted_residual = predicted[prediction_id]
             predicted_lfc = (baseline - control_vector) + predicted_residual
@@ -269,6 +288,17 @@ def main() -> int:
             f"{len(unmapped)} observed {noun} not named in the perturbation map, so not "
             f"scored: {name_list(unmapped)}."
         )
+    for condition, n_cells in observed.dropped.items():
+        manifest.warn(
+            f"Observed condition {condition!r} had {n_cells} cells, too few to pseudobulk "
+            f"at k={pseudobulk_k}, and was dropped before scoring."
+        )
+    if too_few:
+        noun = "arm" if len(too_few) == 1 else "arms"
+        manifest.warn(
+            f"{len(too_few)} observed {noun} below the {args.min_cells}-cell minimum, so "
+            f"not scored: {name_list([f'{c} ({n} cells)' for c, n in too_few])}."
+        )
     if unpredicted:
         noun = "condition" if len(unpredicted) == 1 else "conditions"
         manifest.warn(
@@ -288,6 +318,9 @@ def main() -> int:
     manifest.add_file(evaluation / "observed_pseudobulk.h5ad", "Observed pseudobulk profiles")
 
     summary = summarize(rows)
+    summary["min_cells"] = args.min_cells
+    summary["n_arms_below_min_cells"] = len(too_few)
+    summary["n_arms_dropped_in_pseudobulking"] = len(observed.dropped)
     (evaluation / "summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
     manifest.add_file(evaluation / "summary.json", "Run-level accuracy summary")
     make_figures(outdir / "figures", rows, scatter, manifest)
@@ -295,8 +328,9 @@ def main() -> int:
 
     print(
         f"Scored {len(rows)} prediction(s) against observed data. "
-        f"Median residual Pearson {summary['median_pearson_delta_residual']}, "
-        f"mean-shift baseline {summary['median_baseline_pearson_lfc']}."
+        f"Median centred LFC Pearson {summary['median_pearson_lfc_centered']} against a "
+        f"mean-shift baseline of {summary['median_baseline_pearson_lfc']} "
+        f"(delta {summary['median_delta_vs_baseline']})."
     )
     return 0
 
@@ -379,11 +413,16 @@ def make_figures(figures_dir: Path, rows, scatter, manifest) -> None:
 
     figures_dir.mkdir(parents=True, exist_ok=True)
 
-    model = [r["pearson_lfc_centered"] for r in rows if r["pearson_lfc_centered"] is not None]
-    base = [r["baseline_pearson_lfc"] for r in rows if r["baseline_pearson_lfc"] is not None]
-    if model and base:
+    # One pass over rows, so point i is the same perturbation on both axes. Filtering the
+    # two columns separately and pairing by position mislabels every point after the first
+    # row that is None in one column only, and raises outright when the lengths differ.
+    pairs = [(r["baseline_pearson_lfc"], r["pearson_lfc_centered"]) for r in rows
+             if r["baseline_pearson_lfc"] is not None and r["pearson_lfc_centered"] is not None]
+    if pairs:
+        base = [b for b, _ in pairs]
+        model = [m for _, m in pairs]
         figure, axes = plt.subplots(figsize=(5, 5))
-        axes.scatter(base[:len(model)], model, s=14, alpha=0.7)
+        axes.scatter(base, model, s=14, alpha=0.7)
         limit = max(max(model), max(base), 0.1)
         axes.plot([0, limit], [0, limit], color="#888888", linewidth=0.8)
         axes.set_xlabel("Mean-shift baseline Pearson")
