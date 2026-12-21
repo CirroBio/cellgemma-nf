@@ -40,7 +40,6 @@ from cellgemma_kit.screen import add_readout_z, rank_by_readout
 # per-replicate matrices stop being useful and start being a liability.
 TARGETED_LIMIT = 50
 MAX_PREDICTION_FIGURES = 100
-REPLICATE_MATRIX_LIMIT = 10_000
 HEATMAP_PREDICTIONS, HEATMAP_GENES = 200, 100
 EXPLORER_SHARD = 100
 NEIGHBOURS = 10
@@ -143,12 +142,6 @@ def main() -> int:
         outdir, summaries, ranked, gene_rows, readouts, heatmap, embedding, neighbours,
         info, detail, manifest,
     )
-
-    if detail == "screen" and len(summaries) > REPLICATE_MATRIX_LIMIT:
-        manifest.warn(
-            f"{len(summaries)} predictions: per-replicate matrices were not written. "
-            "Rebuild them from raw/generations if you need them."
-        )
 
     provenance = json.loads(Path(args.provenance).read_text()) if args.provenance else {}
     provenance.setdefault("assets", store.provenance())
@@ -564,7 +557,7 @@ shows is also in the tables below.
 | `tables/readout_scores.{{parquet,csv}}` | Readout statistics, long form |
 | `tables/residuals_long/` | Every called gene, long form, as sorted parquet parts |
 | `tables/neighbors.parquet`, `tables/similarity.parquet` | Nearest neighbours and the embedding |
-| `predictions/predictions.h5ad` | Residual matrix, sparse, with the control vectors in `uns` |
+| `predictions/predictions.h5ad` | Mean residual per gene per prediction, sparse. Genes never called are exactly 0 |
 | `raw/generations/` | The model's raw output: the record of truth for this run |
 | `figures/` | Static figures |
 | `_index.json` | Machine-readable index of every file, including parquet row groups |
@@ -581,9 +574,11 @@ state, and is the right quantity when you want "what does this cell look like af
 samples from the model at temperature 0.7 on the same prompt. A small SD means the model is
 consistent, not that the effect is reproducible in cells.
 
-**A blank `z` means the gene was never called.** Its residual is exactly zero by
-construction. That is a prediction of no change, not a small measured change, so it is left
-out of the ranking rather than placed in the middle of it.
+**A blank `z` means the gene was never called, or the run had one replicate.** A gene that
+was never called has a residual of exactly zero by construction: a prediction of no change,
+not a small measured change, so it is left out of the ranking rather than placed in the
+middle of it. With a single replicate there is no spread to score against, so the whole
+ranking column is blank.
 
 **Predictions are pseudobulk.** They describe the average response of a population, not
 cell-to-cell variation.

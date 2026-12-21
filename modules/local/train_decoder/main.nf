@@ -18,7 +18,6 @@ process TRAIN_DECODER {
     path 'versions.yml'                   , emit: versions
 
     script:
-    def context  = params.context_column  ? "--context-column '${params.context_column}'"   : ''
     def symbol   = params.symbol_column   ? "--symbol-column '${params.symbol_column}'"     : ''
     def layer    = params.counts_layer    ? "--counts-layer '${params.counts_layer}'"       : ''
     def depth    = params.library_depth   ? "--library-depth ${params.library_depth}"       : ''
@@ -32,7 +31,6 @@ process TRAIN_DECODER {
         --input ${input_counts} \\
         --perturbation-column '${params.perturbation_column}' \\
         --control-value '${params.control_value}' \\
-        ${context} \\
         ${symbol} \\
         ${layer} \\
         ${depth} \\

@@ -100,7 +100,7 @@
       },
       "output_detail": {
         "title": "Output Detail",
-        "description": "Targeted writes top-100 gene tables, per-replicate matrices and a figure per prediction. Screen writes top-25 tables and run-level figures only. Auto picks targeted at 50 predictions or fewer.",
+        "description": "Targeted writes top-100 gene tables and a figure per prediction. Screen writes top-25 tables and run-level figures only. Auto picks targeted at 50 predictions or fewer.",
         "type": "string",
         "default": "auto",
         "enum": [
@@ -120,22 +120,6 @@
         "type": "integer",
         "default": 0,
         "minimum": 0
-      },
-      "write_replicate_matrices": {
-        "title": "Write Per-Replicate Matrices",
-        "description": "Dense per-replicate expression matrices (replicates.h5ad). Auto follows Output Detail - on for targeted, off for screen. Forced off above 10,000 predictions whatever this is set to.",
-        "type": "string",
-        "default": "auto",
-        "enum": [
-          "auto",
-          "true",
-          "false"
-        ],
-        "enumNames": [
-          "Auto - follow Output Detail",
-          "Always write them",
-          "Never write them"
-        ]
       },
       "seed": {
         "title": "Random Seed",

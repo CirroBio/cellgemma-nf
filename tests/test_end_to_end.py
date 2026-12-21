@@ -323,7 +323,7 @@ def trained_decoder(tmp_path_factory, assets) -> Path:
     counts = build_counts(work / "counts.h5ad")
     run("cg_train_decoder.py", "--input", str(counts),
         "--perturbation-column", "treatment", "--control-value", CONTROL_VALUE,
-        "--context-column", "cell_line", "--pseudobulk-k", "20",
+        "--pseudobulk-k", "20",
         "--holdout-perturbations", ",".join(HELD_OUT),
         "--out-dir", str(work), assets=assets, cwd=work)
     return work

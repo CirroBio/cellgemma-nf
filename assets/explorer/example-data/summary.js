@@ -68,12 +68,7 @@ window.CG_SUMMARY = {
     {
       "path": "predictions/predictions.h5ad",
       "bytes": 1048576,
-      "description": "Full gene x prediction residual matrix, SD and call-frequency layers"
-    },
-    {
-      "path": "predictions/replicates.h5ad",
-      "bytes": 2097152,
-      "description": "One row per replicate: residual, LFC, predicted expression"
+      "description": "Mean residual per gene per prediction, sparse"
     },
     {
       "path": "tables/screen_ranking.csv",
@@ -89,11 +84,6 @@ window.CG_SUMMARY = {
       "path": "tables/readout_scores.csv",
       "bytes": 4096,
       "description": "Readout gene scores, long form"
-    },
-    {
-      "path": "tables/replicate_agreement.csv",
-      "bytes": 1536,
-      "description": "Top-50 Jaccard, median list length and truncation per prediction"
     },
     {
       "path": "tables/neighbors.parquet",
