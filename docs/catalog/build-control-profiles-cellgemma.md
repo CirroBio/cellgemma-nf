@@ -90,9 +90,9 @@ A single-cell dataset holding raw counts for unperturbed cells. Any of:
 |------|----------|
 | `index.html` | The CellGemma Explorer for this run. Open it with Visualize → Web Viewer |
 | `controls/control_qc.csv` | One row per profile: cell count, library size, decoder gene coverage, pass or fail and the reason |
-| `controls/gene_mapping.csv` | How each of your gene symbols was matched to the decoder's gene list, including those that did not match |
+| `controls/gene_mapping.csv` | One row per decoder gene, and whether your matrix contained it. Use it to tell a low coverage score caused by Ensembl IDs from one caused by a narrow panel |
 | `controls/profiles/{{ input }}.json` | One profile, in the form a prediction run reads. One file per group |
-| `controls/control_profiles.h5ad` | All profiles in one file: log1p-normalized pseudobulk expression, with the raw summed counts kept as a layer |
+| `controls/control_profiles.h5ad` | log1p-normalized profiles for one decoder — the first alphabetically when several were built, since their gene lists differ. The per-decoder JSON files under `controls/profiles/` are the complete set |
 | `controls/profile_correlation.csv` | Correlation between profiles, for spotting a group that does not belong |
 | `README.md` | What each file holds, and the caveats that apply to anything built from it |
 | `provenance.json` | Everything needed to reproduce the run: pipeline version, container digests, model revision, decoder identity and every parameter |

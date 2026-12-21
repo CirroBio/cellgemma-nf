@@ -45,10 +45,10 @@ differ from each other, and it covers human data only.
     When comparing perturbations against each other, rank them on the
     **residual**, not on total log-fold change. Every perturbation measured in
     one dataset shares that dataset's average shift, so total log-fold change
-    is dominated by it and makes unrelated perturbations look alike. In one
-    published comparison, four mechanistically distinct drugs shared only 3 %
-    of their top-50 residual genes while their total log-fold changes
-    correlated at 0.48 to 0.81. Total log-fold change is the right number for
+    is dominated by it and makes unrelated perturbations look alike. In our own
+    testing, four mechanistically distinct drugs shared only 3 % of their
+    top-50 residual genes while their total log-fold changes correlated at
+    0.48 to 0.81. Total log-fold change is the right number for
     the absolute predicted state of the cell; the residual is the right
     number for telling perturbations apart.
 
