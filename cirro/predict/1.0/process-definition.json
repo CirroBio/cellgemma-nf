@@ -22,7 +22,7 @@
     "repository": "GITHUBPUBLIC",
     "uri": "CirroBio/cellgemma-nf",
     "script": "main.nf",
-    "version": "v1.0.14",
+    "version": "v1.0.16",
     "executorVersion": "25.10.4"
   },
   "computeDefaults": [
