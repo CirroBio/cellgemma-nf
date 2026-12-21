@@ -327,7 +327,12 @@ The unit-level ones are in [`tests/`](tests/).
 | 8 | vLLM loads the model in BF16 and the start-up smoke test passes: the reference prompt is 4,128 tokens, and over 90 % of the output's whitespace-separated words are signed genes. Catches FP16 (which silently produces empty output), template and tokenizer errors. |
 | 9 | Greedy vLLM matches greedy transformers on the same prompt: at least 60 of the top 64 genes shared, Spearman rho ≥ 0.95. Plus a throughput table across `max_num_seqs` and `n`, and whether `n=R` shares a prefill with prefix caching on and off. |
 
-**Unit level (no GPU; run in CI)**
+**Unit level (no GPU; need a staged copy of the helper assets)**
+
+These read the published files, so they skip unless `CELLGEMMA_ASSETS_DIR` points at
+a staged copy. The `test` workflow runs the rest of the suite on every push and pull
+request; its `reference-assets` job stages the helper files and runs these, and is
+triggered by hand because the download is around 150 MB.
 
 | # | What it proves |
 |---|---|

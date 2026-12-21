@@ -1,0 +1,71 @@
+name: test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install pytest numpy scipy pandas anndata scikit-learn \
+            matplotlib pyarrow safetensors torch --extra-index-url https://download.pytorch.org/whl/cpu
+
+      # -ra lists the skips. Everything that needs the staged helper assets skips here, and a
+      # suite that quietly skips the tests which matter is how the README came to claim that
+      # acceptance tests 1-7 run in CI when nothing ran them at all.
+      - name: Unit tests
+        run: python -m pytest tests/ -q -ra
+
+      - name: Nextflow config parses
+        run: |
+          curl -fsSL https://get.nextflow.io | bash
+          ./nextflow config . >/dev/null
+
+  # The assets are ~150 MB from Hugging Face, so this does not run on every push. It is the
+  # only thing that exercises the fetch-by-exclusion the licensing obligation rests on:
+  # huggingface_hub 2.x discards --exclude when several patterns follow one flag, and the
+  # withheld-decoder test reads what actually landed on disk.
+  reference-assets:
+    runs-on: ubuntu-latest
+    if: github.event_name == 'workflow_dispatch'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install pytest numpy scipy pandas anndata scikit-learn \
+            matplotlib pyarrow safetensors tokenizers 'huggingface_hub[cli]' \
+            torch --extra-index-url https://download.pytorch.org/whl/cpu
+
+      - name: Stage the helper assets
+        run: |
+          hf download google/cellgemma-e4b \
+            --revision 6212145e0131d3744171739ea5232afc6aaa7c76 \
+            --exclude 'decoders/parse/*' \
+            --exclude 'decoders/l1000/*' \
+            --exclude 'decoders/tisch/*' \
+            --exclude '*.safetensors.index.json' \
+            --exclude 'model-*.safetensors' \
+            --local-dir staged
+
+      - name: Acceptance tests against the real assets
+        env:
+          CELLGEMMA_ASSETS_DIR: staged
+        run: python -m pytest tests/test_reference_assets.py -q -ra
