@@ -19,8 +19,12 @@ jobs:
       - name: Install
         run: |
           python -m pip install --upgrade pip
+          # tokenizers is pinned to what vLLM v0.34.0 resolves, matching the tools image.
+          # Without it the whole of test_end_to_end skips, which is the failure mode this
+          # job exists to prevent.
           python -m pip install pytest numpy scipy pandas anndata scikit-learn \
-            matplotlib pyarrow safetensors torch --extra-index-url https://download.pytorch.org/whl/cpu
+            matplotlib pyarrow safetensors tokenizers==0.23.3 \
+            torch --extra-index-url https://download.pytorch.org/whl/cpu
 
       # -ra lists the skips. Everything that needs the staged helper assets skips here, and a
       # suite that quietly skips the tests which matter is how the README came to claim that
