@@ -28,11 +28,6 @@
         "description": "The value in the perturbation column that marks unperturbed cells, for example non-targeting or DMSO.",
         "type": "string"
       },
-      "context_column": {
-        "title": "Context Column",
-        "description": "An obs column grouping cells by donor, cell line or cell type. Per-context means are computed from it for QC and for pairing perturbed cells with controls. Leave blank to treat the whole file as one context.",
-        "type": "string"
-      },
       "library_depth": {
         "title": "Library Depth (S)",
         "description": "Counts each pseudobulk profile is normalized to before log1p. Leave blank to use the median pseudobulk library size of this dataset, which is reported in the training QC.",
@@ -82,9 +77,6 @@
     },
     "control_value": {
       "ui:placeholder": "non-targeting"
-    },
-    "context_column": {
-      "ui:placeholder": "donor"
     },
     "holdout_perturbations": {
       "ui:placeholder": "IFNG,IL2,TNF"

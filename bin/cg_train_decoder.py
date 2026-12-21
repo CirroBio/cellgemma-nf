@@ -54,7 +54,6 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--input", required=True, help=".h5ad with raw counts")
     parser.add_argument("--perturbation-column", required=True)
     parser.add_argument("--control-value", required=True)
-    parser.add_argument("--context-column", help="Donor, cell line or cell type, for QC")
     parser.add_argument("--symbol-column")
     parser.add_argument("--counts-layer")
     parser.add_argument("--library-depth", type=int,

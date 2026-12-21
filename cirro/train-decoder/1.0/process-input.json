@@ -4,7 +4,6 @@
   "input": "$.dataset.params.input",
   "perturbation_column": "$.dataset.params.perturbation_column",
   "control_value": "$.dataset.params.control_value",
-  "context_column": "$.dataset.params.context_column",
   "library_depth": "$.dataset.params.library_depth",
   "pseudobulk_k": "$.dataset.params.pseudobulk_k",
   "deg_threshold": "$.dataset.params.deg_threshold",

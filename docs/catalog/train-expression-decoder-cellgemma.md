@@ -64,9 +64,6 @@ refused rather than producing a decoder that looks trained.
   applied to each cell, for example `guide_identity` or `treatment`.
 - *Control Value* — the value in that column marking unperturbed cells, for
   example `non-targeting` or `DMSO`.
-- *Context Column* — a column grouping cells by donor, cell line or cell type.
-  Perturbed cells are paired with controls within a context, so a difference
-  between donors is not learned as a perturbation effect.
 - *Library Depth (S)* — the count depth each pseudobulk is normalized to
   before `log1p`. Leave blank to use this dataset's median pseudobulk library
   size, which is recorded in the decoder's `config.json` and must be given

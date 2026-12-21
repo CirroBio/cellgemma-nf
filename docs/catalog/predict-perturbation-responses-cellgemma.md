@@ -104,11 +104,8 @@ differ from each other, and it covers human data only.
   reached is reported the same way as one it considered and left unmoved, so
   prefer them only for a first pass where the strongest movers are the point.
 - *Output Detail* — `auto` writes the targeted output set at 50 predictions
-  or fewer and the screen output set above that. `targeted` adds per-replicate
-  matrices and a figure per prediction; `screen` writes compact tables
-  instead.
-- *Write Per-Replicate Matrices* — keep the full expression matrix for every
-  replicate. Switched off automatically above 10,000 predictions.
+  or fewer and the screen output set above that. `targeted` adds a figure per
+  prediction; `screen` writes compact tables instead.
 - *Predictions per GPU Task* — how the run is split across GPU tasks. Leave on
   automatic unless you are tuning.
 - *Random Seed* — the base seed. The same seed, inputs and parameters give the
@@ -125,11 +122,10 @@ differ from each other, and it covers human data only.
 | `tables/screen_ranking.csv` | One row per prediction, sorted by the primary readout's z-score. Written for screens |
 | `tables/readout_scores.csv` | Per prediction and readout gene: mean and SD of log-fold change, mean residual, z-score, and whether the gene was called at all |
 | `tables/top_genes.csv` | The most changed genes per prediction, up and down, with consensus rank, call frequency and residual |
-| `tables/replicate_agreement.csv` | How much the replicates of each prediction agreed. Written for targeted runs |
 | `tables/heatmap_long.parquet` | The heatmap's underlying values in long form, one row per prediction and gene, for loading into a dashboard |
 | `tables/similarity.parquet` | Where each prediction sits in a PCA of the residual signatures, with its cluster |
 | `tables/neighbors.parquet` | The ten predictions most similar to each one, by cosine similarity of the residual signature |
-| `predictions/predictions.h5ad` | The full gene-by-prediction matrices: mean residual, its SD, and call frequency, plus the control vector and mean shift needed to derive total log-fold change |
+| `predictions/predictions.h5ad` | Mean residual per gene per prediction, sparse. Genes never called are exactly 0. The SD and call frequency are in `tables/top_genes`; the control vector lives in the control-profiles dataset |
 | `inputs/perturbations.csv` | The perturbations as the pipeline resolved them, including canonicalized SMILES and expanded gene descriptions |
 | `inputs/rejected.csv` | Any rows that were not run, named with the reason |
 | `raw/generations/part-NNNN.jsonl.gz` | The model's raw output, one line per replicate, with its seed and the verbatim generated text. This is the record of truth for the run |
