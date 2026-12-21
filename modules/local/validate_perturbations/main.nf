@@ -22,6 +22,9 @@ process VALIDATE_PERTURBATIONS {
     def picked = perturbations_file ? "--perturbations-file ${perturbations_file}" : ''
     def custom = custom_decoder     ? "--custom-decoder ${custom_decoder}"         : ''
     def smiles = params.resolve_smiles_online ? '--resolve-smiles-online' : ''
+    // Checked here, not only in DECODE_SCORE: that task runs after GENERATE, so a
+    // transposed symbol there is found only once the GPU bill is already spent.
+    def readout = params.readout_genes ? "--readout-genes '${params.readout_genes}'" : ''
     // Only evaluate claims an accuracy number, so only evaluate has a training set to be
     // flattered by. Predicting with a decoder on conditions it was fitted to is fine.
     def overlap = params.mode == 'evaluate' ? '--refuse-training-overlap' : ''
@@ -34,6 +37,7 @@ process VALIDATE_PERTURBATIONS {
         ${decoder_args} \\
         ${custom} \\
         ${smiles} \\
+        ${readout} \\
         ${overlap} \\
         --out-dir .
 

@@ -45,6 +45,9 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--library-depth", type=int)
     parser.add_argument("--pseudobulk-k", type=int)
     parser.add_argument("--resolve-smiles-online", action="store_true")
+    parser.add_argument("--readout-genes", default="",
+                        help="Comma-separated readout genes, checked against the decoder here "
+                             "so a typo costs seconds rather than the whole generation step")
     parser.add_argument("--refuse-training-overlap", action="store_true",
                         help="Evaluate mode: stop if the decoder was fitted on these conditions")
     parser.add_argument("--expand-singles", action="store_true",
@@ -186,6 +189,26 @@ def refuse_training_overlap(rows: list[dict[str, str]], info) -> None:
     )
 
 
+def check_readout_genes(readout_genes: str, info, store) -> None:
+    """Refuse an unknown readout gene here rather than in DECODE_SCORE.
+
+    cg_decode_score makes the same check, but it runs downstream of GENERATE: a transposed
+    symbol there is caught only after the whole GPU bill has been spent. This task already
+    has the decoder resolved, so the check is free.
+    """
+    readouts = [g.strip().upper() for g in readout_genes.split(",") if g.strip()]
+    if not readouts:
+        return
+    genes = set(store.decoder(info).genes)
+    unknown = [g for g in readouts if g not in genes]
+    if unknown:
+        raise SystemExit(
+            f"Readout gene(s) {', '.join(unknown)} are not in the {info.name} decoder's gene "
+            f"list, so no score could be computed for them. Fix the spelling, or pick a "
+            f"decoder that covers them, before spending GPU time."
+        )
+
+
 def main() -> int:
     args = parse_args()
     out = Path(args.out_dir) / "inputs"
@@ -194,6 +217,8 @@ def main() -> int:
     info = decoders.resolve(args.decoder, args.custom_decoder, args.library_depth, args.pseudobulk_k)
     store = AssetStore.from_env()
     cg = CellGemma(MockBackend(), store)
+
+    check_readout_genes(args.readout_genes, info, store)
 
     rows = read_perturbation_csv(pick_input(args))
     check_ids(rows)
