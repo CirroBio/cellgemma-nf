@@ -76,7 +76,8 @@ refused rather than producing a decoder that looks trained.
   admit more genes and more noise. The default, 3.7, is the value used for
   CellGemma's own training data.
 - *Held-Out Perturbations* — perturbation labels to keep out of training and
-  use for the fidelity check. Leave blank to hold out a random subset.
+  use for the fidelity check. Leave blank and no holdout is measured: the run
+  still produces a decoder, but nothing tests whether it generalizes.
 - *Gene Symbol Column* — the gene metadata column holding HGNC symbols. Leave
   blank to detect it automatically.
 - *Counts Layer* — the layer holding raw counts, if they are not in the main
@@ -92,12 +93,15 @@ refused rather than producing a decoder that looks trained.
 | `decoder/gene_list.txt` | The genes this decoder covers, in order |
 | `decoder/README.md` | What the decoder was trained on and how to use it |
 | `training_qc.csv` | One row per condition: pseudobulks used, differentially expressed genes found, training instances contributed |
-| `holdout_fidelity.csv` | How well the decoder reconstructs held-out perturbations it never saw |
+| `holdout_fidelity.csv` | How well the decoder reconstructs held-out perturbations it never saw. Written only when *Held-Out Perturbations* was filled in |
 | `provenance.json` | Everything needed to reproduce the run: pipeline version, container digests, and every parameter |
 
-Open `holdout_fidelity.csv` first. It is the only output that says whether the
-decoder learned anything: it reconstructs perturbations kept out of training,
-so a good number there is not a restatement of the fit. Then check
+Open `holdout_fidelity.csv` first, and read the `pearson_delta` column. It is
+the only output that says whether the decoder learned anything: it reconstructs
+perturbations kept out of training, so a good number there is not a restatement
+of the fit. Ignore `pearson_expression` and `r2_expression` for that judgement —
+both are dominated by the baseline expression shared between the observed and
+predicted vectors, and sit near 1 even for a decoder that predicts nothing. Then check
 `training_qc.csv` for conditions that contributed few instances — usually arms
 with too few cells, or with no genes above the DEG threshold.
 
