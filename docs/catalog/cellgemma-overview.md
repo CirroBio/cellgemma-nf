@@ -38,8 +38,9 @@ the ranking goes rather than whether it is complete. A weak perturbation can fin
 genes instead, so a short list does not by itself mean the budget was too small; the
 `frac_truncated` column in `screen_ranking` says which happened. The default reaches roughly
 the top 4,000 of about 12,000 genes, which is far
-past the point where a gene has an effect worth acting on. Raise it if you need to read
-further down; the run gets slower, because fewer predictions fit on the GPU at once.
+past the point where a gene has an effect worth acting on. It is also the highest value
+the form offers, and matches Google's own evaluation setup; the lower settings run
+faster for a first pass, because more predictions fit on the GPU at once.
 
 !!! tip "Compare perturbations on the residual, not on total change"
     Every dataset carries a mean shift shared by all of its perturbations, so the total

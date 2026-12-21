@@ -72,17 +72,19 @@ perturbed arms of one screen, in a single file. Any of:
   Decoder (CellGemma)**, or obtained yourself. Overrides *Expression Decoder*.
 - *Library Depth (S)* and *Pseudobulk Cells (k)* — required with a custom
   decoder, ignored otherwise.
-- *Minimum Cells per Arm* — an arm with fewer cells is skipped and listed in
-  the evaluation summary rather than scored on too few cells. The default is
-  50, matching the minimum **Build Control Profiles (CellGemma)** applies.
+- *Minimum Cells per Arm* — an arm with fewer cells is skipped rather than
+  scored on too few cells. Skipped arms are named in the run's warnings and
+  counted in `summary.json` as `n_arms_below_min_cells`. The default is 50,
+  matching the minimum **Build Control Profiles (CellGemma)** applies.
 - *Replicates* — generations per prediction. Output is sampled at temperature
   0.7, so replicates measure the model's sampling variation, not biological
   variation.
 - *Maximum Generated Tokens* — the length cap on each ranked gene list, at
   about 2 tokens per gene.
-- *Predictions per GPU Task*, *Random Seed*, *Gene Symbol Column*, *Counts
-  Layer*, *Look Up Missing SMILES in PubChem* — as in **Predict Perturbation
-  Responses (CellGemma)**.
+- *Predictions per GPU Task*, *Random Seed*, *Look Up Missing SMILES in
+  PubChem* — as in **Predict Perturbation Responses (CellGemma)**.
+- *Gene Symbol Column*, *Counts Layer* — as in **Build Control Profiles
+  (CellGemma)**.
 
 **Outputs**
 
@@ -101,8 +103,13 @@ perturbed arms of one screen, in a single file. Any of:
 | `README.md` | What each file holds, and the caveats that apply to anything built from it |
 | `provenance.json` | Everything needed to reproduce the run: pipeline version, container digests, model revision, decoder identity and every parameter |
 
-Open `evaluation/summary.json` first and read `median_delta_vs_baseline`. At
-or below zero the model added nothing over its own mean shift for this data,
+Open `evaluation/summary.json` first and read `median_delta_vs_baseline`: how
+much the model's centred log-fold-change correlation exceeds what the decoder's
+mean shift alone achieves. (`median_pearson_delta_residual` is the correlation
+on the residual itself, which is a different quantity.) Check `n_predictions`
+and the two `n_arms_` counts beside it before reading too much into the median:
+arms below the cell minimum are not in it. At or below zero the model added
+nothing over its own mean shift for this data,
 and a prediction run on the same system would not be worth the GPU time.
 `evaluation/per_perturbation_metrics.csv` then shows which perturbations carry
 the result and which drag it down.
@@ -120,10 +127,11 @@ revision `6212145e0131d3744171739ea5232afc6aaa7c76`, in mode `evaluate`.
 
 Both arms are pseudobulked the same way, then normalized to the decoder's
 library depth and `log1p`-transformed, so the observed and predicted values
-are on one scale. Perturbed pseudobulks are paired with control pseudobulks by
-optimal transport within a context before the log fold change is taken, which
-keeps a difference in cell-state composition between the arms from being read
-as a perturbation effect. The predictions are produced by the same chain the
+are on one scale. The observed log fold change is the perturbed arm's mean
+pseudobulk minus the control arm's, so a difference in cell-state composition
+between the two arms is read as part of the perturbation effect; keep that in
+mind when the arms were collected separately. The predictions are produced by
+the same chain the
 predict mode runs, from the control arm only — no observed perturbed cell
 reaches the model.
 
