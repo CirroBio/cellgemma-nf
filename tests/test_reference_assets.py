@@ -236,8 +236,21 @@ def test_every_offered_decoder_survives_a_round_trip_through_custom_decoder(
 
 
 def test_the_withheld_decoders_are_not_in_the_staged_assets(real_store):
-    # Cirro does not host these three, so a staged copy built for the pipeline should not
-    # contain them either; the refusal in decoders.resolve is the second line of defence.
+    # The licensing obligation is about the bytes on disk, not about the constants table:
+    # the fetch excludes these three by pattern, and huggingface_hub has dropped an
+    # --exclude silently before now. Read what was actually staged.
+    staged = set(real_store.available_decoders())
+    assert staged & set(WITHHELD_DECODERS) == set(), (
+        f"Withheld decoders present in the staged assets: "
+        f"{sorted(staged & set(WITHHELD_DECODERS))}. They must not be redistributed."
+    )
+    assert staged == set(decoders.offered_decoders()), (
+        f"Staged decoders {sorted(staged)} do not match the ten offered in the run forms."
+    )
+
+
+def test_resolve_refuses_the_withheld_decoders_by_name(real_store):
+    # The second line of defence, independent of what is on disk.
     for name in WITHHELD_DECODERS:
         with pytest.raises(ValueError, match=WITHHELD_DECODERS[name][:20]):
             decoders.resolve(name)
